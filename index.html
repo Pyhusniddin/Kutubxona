@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>SmartKutubxona — Boshqaruv Tizimi</title>
+    <meta name="description" content="Kutubxona kitoblarini QR-kod asosida tezkor identifikatsiya qilish tizimi">
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+</head>
+
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-wrapper">
+        <div class="login-container">
+            <div class="login-header">
+                <div class="brand-logo"><i class="fa-solid fa-book-open-reader"></i></div>
+                <h2>SmartKutubxona</h2>
+                <p>Tizimga kirish uchun ma'lumotlarni kiriting</p>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Login</label>
+                    <input type="text" id="loginUsername" placeholder="Masalan: admin" required>
+                </div>
+                <div class="form-group">
+                    <label>Parol</label>
+                    <input type="password" id="loginPassword" placeholder="Parolingizni kiriting" required>
+                </div>
+                <div id="loginError" class="login-error hidden">Login yoki parol noto'g'ri!</div>
+                <button type="submit" class="btn btn-primary w-full" style="margin-top: 16px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Tizimga Kirish
+                </button>
+                <div style="text-align: center; margin-top: 16px;">
+                    <span style="color: var(--text-2); font-size: 14px;">Akkauntingiz yo'qmi? </span>
+                    <a href="#" onclick="toggleRegisterMode(true)"
+                        style="color: var(--primary); text-decoration: none; font-weight: 600;">Ro'yxatdan o'tish</a>
+                </div>
+            </form>
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden">
+                <div class="form-2col">
+                    <div class="form-group">
+                        <label>Familiya *</label>
+                        <input type="text" id="regLastName" class="capitalize-name" placeholder="Karimov" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Ism *</label>
+                        <input type="text" id="regFirstName" class="capitalize-name" placeholder="Dilshod" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Sharif (Otasining ismi) *</label>
+                    <input type="text" id="regPatronymic" class="capitalize-name" placeholder="Bahodirovich" required>
+                </div>
+
+                <!-- TUG'ILGAN SANA - 3 TA ALohIDA INPUT -->
+                <div class="form-group">
+                    <label>Tug'ilgan sana *</label>
+                    <div style="display:grid; grid-template-columns: 80px 80px 100px; gap: 10px;">
+                        <div>
+                            <input type="number" id="regDay" placeholder="Kun" min="1" max="31"
+                                style="text-align:center; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); width:100%;"
+                                oninput="validateDateInput(this, 1, 31)" required>
+                        </div>
+                        <div>
+                            <input type="number" id="regMonth" placeholder="Oy" min="1" max="12"
+                                style="text-align:center; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); width:100%;"
+                                oninput="validateDateInput(this, 1, 12)" required>
+                        </div>
+                        <div>
+                            <input type="number" id="regYear" placeholder="Yil" min="1900" max="2026"
+                                style="text-align:center; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); width:100%;"
+                                oninput="validateDateInput(this, 1900, 2026)" required>
+                        </div>
+                    </div>
+                    <small style="color: var(--text-3); font-size: 12px; display:block; margin-top:4px;">
+                    </small>
+                </div>
+
+                <div class="form-2col">
+                    <div class="form-group">
+                        <label>Jinsi *</label>
+                        <select id="regGender" required>
+                            <option value="">Tanlang...</option>
+                            <option value="erkak">Erkak</option>
+                            <option value="ayol">Ayol</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefon raqami *</label>
+                        <input type="tel" id="regPhone" class="phone-uz" placeholder="+998 90 123 45 67" maxlength="17"
+                            required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Parol *</label>
+                    <input type="password" id="regPassword" class="strong-password"
+                        placeholder="Kamida 8 ta belgi: harf, raqam, maxsus belgi" required minlength="8">
+                    <small style="color: var(--text-3); font-size: 12px;">Kamida 8 ta belgi, harf, raqam va maxsus belgi
+                        (!@#$% va h.k.) bo'lishi shart</small>
+                </div>
+                <div id="registerError" class="login-error hidden"></div>
+                <button type="submit" class="btn btn-primary w-full" style="margin-top: 16px;">
+                    <i class="fa-solid fa-user-plus"></i> Ro'yxatdan O'tish
+                </button>
+                <div style="text-align: center; margin-top: 16px;">
+                    <span style="color: var(--text-2); font-size: 14px;">Akkauntingiz bormi? </span>
+                    <a href="#" onclick="toggleRegisterMode(false)"
+                        style="color: var(--primary); text-decoration: none; font-weight: 600;">Tizimga kirish</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Student Cabinet -->
+    <div id="studentCabinet" class="app-wrapper hidden">
+        <aside class="sidebar student-sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Shaxsiy Kabinet</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-target="student-qidiruv"
+                    onclick="navStudent('student-qidiruv')">
+                    <span class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="nav-label">Kitob Izlash</span>
+                </a>
+                <a href="#" class="nav-item" data-target="student-skaner" onclick="navStudent('student-skaner')">
+                    <span class="nav-icon"><i class="fa-solid fa-qrcode"></i></span>
+                    <span class="nav-label">QR-Skaner</span>
+                </a>
+                <a href="#" class="nav-item" data-target="student-qarzdorlik"
+                    onclick="navStudent('student-qarzdorlik')">
+                    <span class="nav-icon"><i class="fa-solid fa-wallet"></i></span>
+                    <span class="nav-label">Qarzdorlik va Holat</span>
+                </a>
+                <a href="#" class="nav-item" data-target="student-tarix" onclick="navStudent('student-tarix')">
+                    <span class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    <span class="nav-label">Mening Tarixim</span>
+                </a>
+            </nav>
+            <div class="sidebar-user">
+                <div class="sidebar-user-info" style="margin-left:0">
+                    <strong id="studentNavName">O'quvchi</strong>
+                    <span>O'quvchi</span>
+                </div>
+                <button class="icon-btn-sm" title="Chiqish" onclick="logout()"><i
+                        class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+        </aside>
+        <main class="main-content">
+            <header class="top-header">
+                <h2 style="margin:0; font-size: 1.2rem; color: var(--text-1);">Xush kelibsiz, <span
+                        id="studentWelcomeName">...</span></h2>
+            </header>
+
+            <section id="student-qidiruv" class="page-section active">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Kitoblar va Materiallar</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-toolbar">
+                        <div class="toolbar-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="studentBookSearch" placeholder="Kitob qidirish..."
+                                oninput="renderStudentBooks()">
+                        </div>
+                    </div>
+                    <div class="student-books-grid" id="studentBooksGrid"
+                        style="display:grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; padding: 16px;">
+                    </div>
+                </div>
+            </section>
+
+            <section id="student-tarix" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Mening Tarixim</h1>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Sana</th>
+                                    <th>Amaliyot</th>
+                                    <th>Kitob</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentHistoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="student-skaner" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">QR-Skaner (O'z-o'ziga xizmat)</h1>
+                        <p class="page-subtitle">Kitobni olish yoki qaytarish uchun QR-kodni skanerlang</p>
+                    </div>
+                </div>
+                <div class="card quick-qr-card">
+                    <div class="card-head">
+                        <h3>Kamera Skaneri</h3>
+                    </div>
+                    <div class="quick-qr-body">
+                        <button class="btn btn-scan w-full" onclick="openStudentScanner()">
+                            <i class="fa-solid fa-qrcode"></i> Kamerani Yoqish va Skanerlash
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="student-qarzdorlik" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Qarzdorlik va Holat</h1>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card" data-color="blue">
+                        <div class="stat-icon-wrap blue"><i class="fa-solid fa-book-open"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Qo'limdagi kitoblar</span>
+                            <strong id="studentActiveBooksCount">0</strong>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-color="orange">
+                        <div class="stat-icon-wrap orange"><i class="fa-solid fa-clock"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Bron qilinganlar</span>
+                            <strong id="studentReservedBooksCount">0</strong>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-color="purple">
+                        <div class="stat-icon-wrap purple"
+                            style="color: var(--danger); background: rgba(239, 68, 68, 0.1);"><i
+                                class="fa-solid fa-money-bill-wave"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Qarzdorlik (So'm)</span>
+                            <strong id="studentDebtAmount" style="color: var(--danger);">0</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="card mt-16">
+                    <div class="card-head">
+                        <h3>Hozirgi Kitoblarim</h3>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Kitob Nomi</th>
+                                    <th>Olingan Sana</th>
+                                    <th>Holati</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentActiveBooksBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Main Admin/Librarian App Wrapper -->
+    <div class="app-wrapper hidden" id="mainAdminApp">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                </div>
+                <div class="brand-text">
+                    <span class="brand-name">SmartKutubxona</span>
+                    <span class="brand-sub">Admin Panel</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Asosiy</div>
+                <a href="#" class="nav-item active" data-target="bosh-sahifa">
+                    <span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+                    <span class="nav-label">Bosh Sahifa</span>
+                </a>
+                <a href="#" class="nav-item" data-target="kitoblar-fondi">
+                    <span class="nav-icon"><i class="fa-solid fa-book"></i></span>
+                    <span class="nav-label">Kitoblar Fondi</span>
+                    <span class="nav-badge">0</span>
+                </a>
+                <a href="#" class="nav-item" data-target="oquvchilar">
+                    <span class="nav-icon"><i class="fa-solid fa-users"></i></span>
+                    <span class="nav-label">O'quvchilar</span>
+                    <span class="nav-badge">0</span>
+                </a>
+                <a href="#" class="nav-item" data-target="tarix">
+                    <span class="nav-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    <span class="nav-label">Amaliyotlar Tarixi</span>
+                </a>
+                <a href="#" class="nav-item" data-target="hodimlar">
+                    <span class="nav-icon"><i class="fa-solid fa-user-tie"></i></span>
+                    <span class="nav-label">Hodimlar</span>
+                </a>
+                <a href="#" class="nav-item" data-target="sozlamalar">
+                    <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                    <span class="nav-label">Sozlamalar</span>
+                </a>
+
+                <div class="nav-section-label" style="margin-top:16px;">Vositalar</div>
+                <a href="#" class="nav-item scan-nav-item" id="openScannerSidebar">
+                    <span class="nav-icon"><i class="fa-solid fa-qrcode"></i></span>
+                    <span class="nav-label">QR-Skaner</span>
+                    <span class="nav-badge live">JONLI</span>
+                </a>
+                <a href="#" class="nav-item" data-target="qr-generator">
+                    <span class="nav-icon"><i class="fa-solid fa-circle-plus"></i></span>
+                    <span class="nav-label">QR Yaratish</span>
+                </a>
+
+                <div class="nav-section-label" style="margin-top:16px;">Tizim</div>
+                <a href="#" class="nav-item" data-target="sozlamalar">
+                    <span class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                    <span class="nav-label">Sozlamalar</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-user">
+                <img src="https://ui-avatars.com/api/?name=Admin&background=6c5ce7&color=fff&bold=true&size=40"
+                    alt="Admin">
+                <div class="sidebar-user-info">
+                    <strong id="adminNameDisplay">Administrator</strong>
+                    <span>Tizim boshqaruvchisi</span>
+                </div>
+                <button class="icon-btn-sm" title="Mening hisobim" onclick="openMyAccountModal()"><i
+                        class="fa-solid fa-user-gear"></i></button>
+                <button class="icon-btn-sm" title="Chiqish" id="logoutBtn"><i
+                        class="fa-solid fa-right-from-bracket"></i></button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <button class="hamburger-btn" id="hamburgerBtn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="header-search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="globalSearch" placeholder="Kitob, muallif yoki ISBN qidirish..."
+                        autocomplete="off">
+                    <div class="search-results-dropdown" id="searchDropdown"></div>
+                </div>
+                <div class="header-right">
+                    <button class="notif-btn" id="notifBtn">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="notif-dot" id="notifDot"></span>
+                    </button>
+                    <button class="btn btn-scan" id="openScannerBtn">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>Skanerlash</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="notif-panel" id="notifPanel">
+                <div class="notif-panel-header">
+                    <h4>Bildirishnomalar</h4>
+                    <button id="clearNotifs" class="btn-text-sm" onclick="clearNotifications()">Barchasini o'chirish</button>
+                </div>
+                <div class="notif-list" id="notifList">
+                    <!-- Dinamik ravishda JS orqali to'ldiriladi -->
+                </div>
+            </div>
+
+            <!-- BOSH SAHIFA -->
+            <section id="bosh-sahifa" class="page-section active">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Xush kelibsiz, <span id="dashGreetName">Administrator</span>! 👋</h1>
+                        <p class="page-subtitle">Kutubxona boshqaruv tizimiga xush kelibsiz</p>
+                    </div>
+                    <div class="page-date" id="currentDate"></div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card" data-color="purple">
+                        <div class="stat-icon-wrap purple"><i class="fa-solid fa-swatchbook"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Umumiy Kitoblar</span>
+                            <strong class="counter" data-target="0">0</strong>
+                            <span class="stat-trend up"><i class="fa-solid fa-arrow-trend-up"></i> 0 bu oy</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-color="green">
+                        <div class="stat-icon-wrap green"><i class="fa-solid fa-hand-holding-hand"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Berilgan Kitoblar</span>
+                            <strong class="counter" data-target="0">0</strong>
+                            <span class="stat-trend down"><i class="fa-solid fa-arrow-trend-down"></i> 0 bu hafta</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-color="blue">
+                        <div class="stat-icon-wrap blue"><i class="fa-solid fa-users-viewfinder"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Faol O'quvchilar</span>
+                            <strong class="counter" data-target="0">0</strong>
+                            <span class="stat-trend up"><i class="fa-solid fa-arrow-trend-up"></i> 0 bu oy</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" data-color="orange">
+                        <div class="stat-icon-wrap orange"><i class="fa-solid fa-qrcode"></i></div>
+                        <div class="stat-body">
+                            <span class="stat-label">Skanerlangan (Bugun)</span>
+                            <strong class="counter" data-target="0">0</strong>
+                            <span class="stat-trend up"><i class="fa-solid fa-arrow-trend-up"></i> 0 kecha</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="card recent-card">
+                        <div class="card-head">
+                            <h3>So'nggi Amaliyotlar</h3>
+                            <button class="btn-text-sm" onclick="navigateTo('tarix')">Barchasi <i
+                                    class="fa-solid fa-arrow-right"></i></button>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kitob</th>
+                                        <th>Kitobxon</th>
+                                        <th>Amal</th>
+                                        <th>Sana</th>
+                                        <th>Holat</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentActivityTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card quick-qr-card">
+                        <div class="card-head">
+                            <h3>Tezkor QR</h3>
+                        </div>
+                        <div class="quick-qr-body">
+                            <div class="qr-scanner-preview" id="dashScanPreview">
+                                <div class="scan-corners">
+                                    <div class="corner tl"></div>
+                                    <div class="corner tr"></div>
+                                    <div class="corner bl"></div>
+                                    <div class="corner br"></div>
+                                </div>
+                                <div class="scan-beam"></div>
+                                <p>QR kodni skanerlash uchun bosing</p>
+                            </div>
+                            <button class="btn btn-scan w-full mt-16" onclick="openModal('scannerModal')">
+                                <i class="fa-solid fa-qrcode"></i> Kitobni Aniqlash
+                            </button>
+                            <button class="btn btn-outline w-full mt-8" onclick="navigateTo('qr-generator')">
+                                <i class="fa-solid fa-plus"></i> Yangi QR Yaratish
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KITOBLAR FONDI -->
+            <section id="kitoblar-fondi" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Kitoblar Fondi</h1>
+                        <p class="page-subtitle">Barcha kitoblar ro'yxati va ularni boshqarish</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openModal('addBookModal')">
+                        <i class="fa-solid fa-plus"></i> Yangi Kitob
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-toolbar">
+                        <div class="toolbar-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="bookSearch" placeholder="Kitob qidirish..." oninput="filterBooks()">
+                        </div>
+                        <div class="toolbar-filters">
+                            <select id="bookStatusFilter" onchange="filterBooks()">
+                                <option value="">Barcha holat</option>
+                                <option value="mavjud">Mavjud</option>
+                                <option value="berilgan">Berilgan</option>
+                                <option value="tamirda">Ta'mirda</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table" id="booksTable">
+                            <thead>
+                                <tr>
+                                    <th>ISBN</th>
+                                    <th>Kitob Nomi</th>
+                                    <th>Muallif</th>
+                                    <th>Javon</th>
+                                    <th>Holati</th>
+                                    <th>Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="booksTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span id="booksCount">Jami: 0 ta kitob</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- O'QUVCHILAR -->
+            <section id="oquvchilar" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">O'quvchilar</h1>
+                        <p class="page-subtitle">Kutubxona a'zolari ro'yxati va ma'lumotlari</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openModal('addStudentModal')">
+                        <i class="fa-solid fa-user-plus"></i> Yangi O'quvchi
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-toolbar">
+                        <div class="toolbar-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="studentSearch" placeholder="O'quvchi qidirish..."
+                                oninput="filterStudents()">
+                        </div>
+                        <div class="toolbar-filters">
+                            <select id="studentStatusFilter" onchange="filterStudents()">
+                                <option value="">Barcha holat</option>
+                                <option value="faol">Faol</option>
+                                <option value="nofaol">Nofaol</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>F.I.SH / Jinsi</th>
+                                    <th>ID</th>
+                                    <th>Telefon / Tug'ilgan sana</th>
+                                    <th>Qo'lidagi kitoblar</th>
+                                    <th>Holati</th>
+                                    <th>Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span id="studentsCount">Jami: 0 ta o'quvchi</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HODIMLAR -->
+            <section id="hodimlar" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Hodimlar</h1>
+                        <p class="page-subtitle">Kutubxonachi va administratorlarni boshqarish — faqat admin yangi hodim
+                            qo'sha oladi</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openModal('addStaffModal')">
+                        <i class="fa-solid fa-user-plus"></i> Yangi Hodim
+                    </button>
+                </div>
+
+                <div class="card">
+                    <div class="card-toolbar">
+                        <div class="toolbar-search">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="staffSearch" placeholder="Hodim qidirish..." oninput="renderStaff()">
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>F.I.SH</th>
+                                    <th>Login</th>
+                                    <th>Telefon</th>
+                                    <th>Roli</th>
+                                    <th>Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span id="staffCount">Jami: 0 ta hodim</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TARIX -->
+            <section id="tarix" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Amaliyotlar Tarixi</h1>
+                        <p class="page-subtitle">Barcha berilgan va qaytarilgan kitoblar logi</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Sana va Vaqt</th>
+                                    <th>Amaliyot</th>
+                                    <th>Kitob</th>
+                                    <th>Kitobxon</th>
+                                    <th>Kutubxonachi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- QR GENERATOR -->
+            <section id="qr-generator" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">QR-Kod Yaratish</h1>
+                        <p class="page-subtitle">Kitob uchun yangi QR-kod generatsiya qilish</p>
+                    </div>
+                </div>
+                <div class="qr-gen-grid">
+                    <div class="card">
+                        <div class="card-head"
+                            style="display:flex; flex-direction:column; align-items:flex-start; gap:12px;">
+                            <h3>Kitob Ma'lumotlari</h3>
+                            <div class="qr-gen-tabs"
+                                style="display:flex; gap:8px; width:100%; border-bottom: 1px solid var(--border); padding-bottom:8px;">
+                                <button type="button" class="tab-btn active" data-tab="manual-tab"><i
+                                        class="fa-solid fa-keyboard"></i> Qo'lda</button>
+                                <button type="button" class="tab-btn" data-tab="pdf-tab"><i
+                                        class="fa-solid fa-file-pdf"></i> PDF Hujjat</button>
+                                <button type="button" class="tab-btn" data-tab="word-tab"><i
+                                        class="fa-solid fa-file-word"></i> Word (Docx)</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="manual-tab" class="tab-content active">
+                                <form id="qrGenerateForm">
+                                    <div class="form-group">
+                                        <label>Kitob Nomi *</label>
+                                        <input type="text" name="title" placeholder="Masalan: Python Dasturlash"
+                                            required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Muallif *</label>
+                                        <input type="text" name="author" placeholder="Masalan: Mark Lutz" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>ISBN</label>
+                                        <input type="text" name="isbn" placeholder="978-9943-12-345-6">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Javon joyi</label>
+                                        <input type="text" name="shelf" placeholder="Masalan: A-4, Qator: 2">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Holati</label>
+                                        <select name="status">
+                                            <option value="mavjud">Mavjud</option>
+                                            <option value="berilgan">Berilgan</option>
+                                            <option value="tamirda">Ta'mirda</option>
+                                        </select>
+                                    </div>
+                                    <div style="display:flex;gap:12px;margin-top:8px;">
+                                        <button type="submit" class="btn btn-primary" style="flex:1">
+                                            <i class="fa-solid fa-qrcode"></i> QR Yaratish
+                                        </button>
+                                        <button type="button" class="btn btn-outline" onclick="addBookFromQR()"
+                                            style="flex:1">
+                                            <i class="fa-solid fa-plus"></i> Fondga Qo'shish
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div id="pdf-tab" class="tab-content hidden">
+                                <div class="pdf-upload-zone" id="pdfDropZone">
+                                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                                    <h4>PDF kitobni tanlang yoki shu yerga tashlang</h4>
+                                    <p>Faqat .pdf formatidagi fayllar qabul qilinadi (Maks. 30MB)</p>
+                                    <input type="file" id="pdfFileInput" accept="application/pdf" style="display:none">
+                                    <button type="button" class="btn btn-outline mt-8"
+                                        onclick="document.getElementById('pdfFileInput').click()">Faylni
+                                        Tanlash</button>
+                                </div>
+                                <div class="file-details-card hidden" id="pdfFileDetails">
+                                    <div class="fd-icon"><i class="fa-solid fa-file-pdf"></i></div>
+                                    <div class="fd-info">
+                                        <h4 id="pdfFileName">book.pdf</h4>
+                                        <p id="pdfFileSize">0 KB</p>
+                                    </div>
+                                    <button type="button" class="btn-icon delete" id="removePdfBtn" title="O'chirish"><i
+                                            class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div id="pdfParsingProgress" class="parsing-progress hidden">
+                                    <div class="spinner-small"></div>
+                                    <span>PDF o'qilmoqda va tahlil qilinmoqda...</span>
+                                </div>
+                                <div id="pdfMetadataForm" class="hidden mt-16">
+                                    <div class="form-group">
+                                        <label>Kitob Nomi *</label>
+                                        <input type="text" id="pdfBookTitle" placeholder="Kitob nomini kiriting"
+                                            required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Muallif *</label>
+                                        <input type="text" id="pdfBookAuthor" placeholder="Muallif ismi" required>
+                                    </div>
+                                    <div class="form-2col">
+                                        <div class="form-group">
+                                            <label>ISBN</label>
+                                            <input type="text" id="pdfBookIsbn" placeholder="978-...">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Javon joyi</label>
+                                            <input type="text" id="pdfBookShelf" value="B-2, Qator: 1">
+                                        </div>
+                                    </div>
+                                    <div style="display:flex;gap:12px;margin-top:8px;">
+                                        <button type="button" class="btn btn-primary" id="generatePdfQrBtn"
+                                            style="flex:1">
+                                            <i class="fa-solid fa-qrcode"></i> QR Yaratish
+                                        </button>
+                                        <button type="button" class="btn btn-outline" id="addPdfToFundBtn"
+                                            style="flex:1">
+                                            <i class="fa-solid fa-plus"></i> Fondga Qo'shish
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="word-tab" class="tab-content hidden">
+                                <div class="pdf-upload-zone" id="wordDropZone">
+                                    <i class="fa-solid fa-file-word upload-icon" style="color:#2b579a;"></i>
+                                    <h4>Word hujjatni tanlang yoki shu yerga tashlang</h4>
+                                    <p>Faqat .docx formatidagi fayllar qabul qilinadi (Maks. 30MB)</p>
+                                    <input type="file" id="wordFileInput" accept=".docx" style="display:none">
+                                    <button type="button" class="btn btn-outline mt-8"
+                                        onclick="document.getElementById('wordFileInput').click()">Faylni
+                                        Tanlash</button>
+                                </div>
+                                <div class="file-details-card hidden" id="wordFileDetails">
+                                    <div class="fd-icon" style="color:#2b579a;"><i class="fa-solid fa-file-word"></i>
+                                    </div>
+                                    <div class="fd-info">
+                                        <h4 id="wordFileName">document.docx</h4>
+                                        <p id="wordFileSize">0 KB</p>
+                                    </div>
+                                    <button type="button" class="btn-icon delete" id="removeWordBtn"
+                                        title="O'chirish"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                                <div id="wordParsingProgress" class="parsing-progress hidden">
+                                    <div class="spinner-small"></div>
+                                    <span>Word hujjat yuklanmoqda va tahlil qilinmoqda...</span>
+                                </div>
+                                <div id="wordMetadataForm" class="hidden mt-16">
+                                    <div class="form-group">
+                                        <label>Kitob Nomi *</label>
+                                        <input type="text" id="wordBookTitle" placeholder="Kitob nomini kiriting"
+                                            required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Muallif *</label>
+                                        <input type="text" id="wordBookAuthor" placeholder="Muallif ismi" required>
+                                    </div>
+                                    <div class="form-2col">
+                                        <div class="form-group">
+                                            <label>ISBN</label>
+                                            <input type="text" id="wordBookIsbn" placeholder="978-...">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Javon joyi</label>
+                                            <input type="text" id="wordBookShelf" value="B-3, Qator: 2">
+                                        </div>
+                                    </div>
+                                    <div style="display:flex;gap:12px;margin-top:8px;">
+                                        <button type="button" class="btn btn-primary" id="generateWordQrBtn"
+                                            style="flex:1">
+                                            <i class="fa-solid fa-qrcode"></i> QR Yaratish
+                                        </button>
+                                        <button type="button" class="btn btn-outline" id="addWordToFundBtn"
+                                            style="flex:1">
+                                            <i class="fa-solid fa-plus"></i> Fondga Qo'shish
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card qr-result-card" id="qrResultCard">
+                        <div class="card-head">
+                            <h3>Natija</h3>
+                        </div>
+                        <div class="card-body qr-result-body" id="qrPreview">
+                            <div class="qr-placeholder">
+                                <i class="fa-solid fa-qrcode"></i>
+                                <p>QR-kod bu yerda ko'rinadi</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SOZLAMALAR -->
+            <section id="sozlamalar" class="page-section">
+                <div class="page-title-bar">
+                    <div>
+                        <h1 class="page-title">Sozlamalar</h1>
+                        <p class="page-subtitle">Tizim parametrlarini o'zgartirish</p>
+                    </div>
+                </div>
+                <div class="settings-grid">
+                    <div class="card">
+                        <div class="card-head">
+                            <h3><i class="fa-solid fa-building-columns"></i> Kutubxona Ma'lumotlari</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Kutubxona Nomi</label>
+                                <input type="text" id="libName" value="SmartKutubxona Markaziy Tarmog'i">
+                            </div>
+                            <div class="form-group">
+                                <label>Manzil</label>
+                                <input type="text" id="libAddress" value="Toshkent shahar, Yunusobod tumani">
+                            </div>
+                            <div class="form-group">
+                                <label>Telefon</label>
+                                <input type="tel" id="libPhone" class="phone-uz" value="+998 71 123 45 67"
+                                    maxlength="17">
+                            </div>
+                            <div class="form-group">
+                                <label>Qarz muddati (kun)</label>
+                                <input type="number" id="loanDays" value="15" min="1" max="90">
+                            </div>
+                            <button class="btn btn-primary" onclick="saveLibSettings()">
+                                <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h3><i class="fa-solid fa-user-shield"></i> Admin Ma'lumotlari</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Admin ismi</label>
+                                <input type="text" id="adminName" placeholder="Admin ismini kiriting"
+                                    value="Administrator">
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="adminEmail" value="admin@smartkutubxona.uz">
+                            </div>
+                            <div class="form-group">
+                                <label>Yangi parol</label>
+                                <input type="password" id="adminPass" class="strong-password"
+                                    placeholder="Yangi parol kiriting" minlength="8">
+                                <small style="color: var(--text-3); font-size: 12px;">Kamida 8 ta belgi, harf, raqam va
+                                    maxsus belgi bo'lishi shart (bo'sh qoldirsa o'zgarmaydi)</small>
+                            </div>
+                            <button class="btn btn-primary" onclick="saveAdminSettings()">
+                                <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h3><i class="fa-solid fa-palette"></i> Ko'rinish</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Rang mavzusi</label>
+                                <div class="theme-swatches">
+                                    <button class="swatch active" data-color="#6366f1"
+                                        onclick="setTheme('#6366f1','#8b5cf6')" style="background:#6366f1"
+                                        title="Indigo"></button>
+                                    <button class="swatch" data-color="#10b981" onclick="setTheme('#10b981','#06b6d4')"
+                                        style="background:#10b981" title="Yashil"></button>
+                                    <button class="swatch" data-color="#f59e0b" onclick="setTheme('#f59e0b','#ef4444')"
+                                        style="background:#f59e0b" title="Sariq"></button>
+                                    <button class="swatch" data-color="#ec4899" onclick="setTheme('#ec4899','#a855f7')"
+                                        style="background:#ec4899" title="Pushti"></button>
+                                    <button class="swatch" data-color="#06b6d4" onclick="setTheme('#06b6d4','#3b82f6')"
+                                        style="background:#06b6d4" title="Moviy"></button>
+                                </div>
+                            </div>
+                            <div class="toggle-row">
+                                <span>Animatsiyalar</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" checked id="animToggle">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-head">
+                            <h3><i class="fa-solid fa-database"></i> Ma'lumotlar</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="info-row"><span>Kitoblar soni</span><strong id="statsBooks">0</strong></div>
+                            <div class="info-row"><span>O'quvchilar soni</span><strong id="statsStudents">0</strong>
+                            </div>
+                            <div class="info-row"><span>Amaliyotlar soni</span><strong id="statsHistory">0</strong>
+                            </div>
+                            <div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap">
+                                <button class="btn btn-outline" onclick="exportData()">
+                                    <i class="fa-solid fa-download"></i> Eksport
+                                </button>
+                                <button class="btn"
+                                    style="background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.3)"
+                                    onclick="resetData()">
+                                    <i class="fa-solid fa-trash"></i> Tozalash
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ========== MODALS ========== -->
+
+    <!-- Scanner Modal -->
+    <div class="modal-overlay" id="scannerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-qrcode"></i> Kitobni Identifikatsiya Qilish</h3>
+                <button class="modal-close" onclick="closeModal('scannerModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="scannerView">
+                    <div class="scanner-frame"
+                        style="position: relative; overflow: hidden; background: #000; border-radius: 12px;">
+                        <video id="scannerVideo" autoplay playsinline
+                            style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; z-index: 1; border-radius: 12px;"></video>
+                        <div class="scan-corners"
+                            style="z-index: 2; position: absolute; inset: 0; pointer-events: none;">
+                            <div class="corner tl"></div>
+                            <div class="corner tr"></div>
+                            <div class="corner bl"></div>
+                            <div class="corner br"></div>
+                        </div>
+                        <div class="scan-beam" style="z-index: 2;"></div>
+                        <span class="scanner-hint" style="z-index: 2; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">Kamerani
+                            kitobning QR-kodiga qarating</span>
+                    </div>
+                    <button class="btn btn-primary w-full" id="simulateScanBtn">
+                        <i class="fa-solid fa-bolt"></i> Skanerlashni Simulyatsiya Qilish
+                    </button>
+
+                    <div class="scanner-upload-zone"
+                        style="margin-top: 16px; border: 2px dashed rgba(99, 102, 241, 0.25); padding: 16px; border-radius: 12px; text-align: center; background: rgba(99, 102, 241, 0.03); transition: all 0.2s;">
+                        <span style="font-size: 13px; color: var(--text-3); display: block; margin-bottom: 8px;"><i
+                                class="fa-solid fa-image" style="color: var(--primary);"></i> Yoki QR-kod rasmini yuklab
+                            skanerlang</span>
+                        <input type="file" id="qrImageFileInput" accept="image/*" style="display: none;">
+                        <button type="button" class="btn btn-ghost w-full"
+                            style="border: 1px solid var(--border-strong);"
+                            onclick="document.getElementById('qrImageFileInput').click()">
+                            <i class="fa-solid fa-upload"></i> QR-kod Rasmini Yuklash
+                        </button>
+                    </div>
+                </div>
+                <div id="scanResultView" class="hidden">
+                    <div class="scan-success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    <h4 class="scan-success-title">Muvaffaqiyatli aniqlandi!</h4>
+                    <div class="scanned-book-card" id="scannedBookCard">
+                        <div class="scanned-cover"><i class="fa-solid fa-book"></i></div>
+                        <div class="scanned-info">
+                            <h3 id="scannedTitle">—</h3>
+                            <p id="scannedAuthor">—</p>
+                            <div class="scanned-meta">
+                                <span><i class="fa-solid fa-barcode"></i> <span id="scannedISBN">—</span></span>
+                                <span><i class="fa-solid fa-layer-group"></i> <span id="scannedShelf">—</span></span>
+                            </div>
+                            <span class="badge-status" id="scannedStatus">Mavjud</span>
+                        </div>
+                    </div>
+
+                    <div id="studentSelectWrapper" class="form-group" style="margin-top: 16px; text-align: left;">
+                        <label style="font-size: 13px; color: var(--text-2); margin-bottom: 6px; display: block;">
+                            <i class="fa-solid fa-user-pen" style="color: var(--primary); margin-right: 4px;"></i>
+                            O'quvchi F.I.SH — Familiya Ismi Sharifi
+                        </label>
+                        <input type="text" id="borrowStudentName" class="w-full"
+                            placeholder="Masalan: Karimov Dilshod Baxtiyorovich" autocomplete="off"
+                            style="padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-1); font-size: 14px; outline: none; transition: border-color 0.2s;"
+                            onfocus="this.style.borderColor='var(--primary)'"
+                            onblur="this.style.borderColor='var(--border)'">
+                        <span style="font-size: 11px; color: var(--text-3); margin-top: 4px; display: block;"><i
+                                class="fa-solid fa-circle-info"></i> To'liq F.I.Sh ni qo'lda kiriting (ro'yxatdan
+                            qidirilmaydi)</span>
+                            
+                        <label style="font-size: 13px; color: var(--text-2); margin-top: 12px; margin-bottom: 6px; display: block;">
+                            <i class="fa-regular fa-clock" style="color: var(--primary); margin-right: 4px;"></i>
+                            Necha kunga berilyapti? (kun)
+                        </label>
+                        <input type="number" id="borrowDays" class="w-full"
+                            value="16" min="1"
+                            style="padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-1); font-size: 14px; outline: none; transition: border-color 0.2s;"
+                            onfocus="this.style.borderColor='var(--primary)'"
+                            onblur="this.style.borderColor='var(--border)'">
+                    </div>
+
+                    <div class="scan-actions" style="margin-top: 16px;">
+                        <button class="btn btn-primary flex-1" onclick="borrowBook()"><i
+                                class="fa-solid fa-hand-holding-hand"></i> Berish</button>
+                        <button class="btn btn-outline flex-1" onclick="returnBook()"><i
+                                class="fa-solid fa-rotate-left"></i> Qaytarish</button>
+                    </div>
+                    <button class="btn btn-ghost w-full" style="margin-top:8px" onclick="resetScanner()">
+                        <i class="fa-solid fa-redo"></i> Qayta Skanerlash
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Book Modal -->
+    <div class="modal-overlay" id="addBookModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-book-medical"></i> Yangi Kitob Qo'shish</h3>
+                <button class="modal-close" onclick="closeModal('addBookModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addBookForm">
+                    <div class="form-group">
+                        <label>Kitob Nomi *</label>
+                        <input type="text" name="title" placeholder="Kitob nomini kiriting" required>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Muallif *</label>
+                            <input type="text" name="author" placeholder="Muallif ismi" required>
+                        </div>
+                        <div class="form-group">
+                            <label>ISBN</label>
+                            <input type="text" name="isbn" placeholder="978-...">
+                        </div>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Javon joyi</label>
+                            <input type="text" name="shelf" placeholder="A-4, Qator: 2">
+                        </div>
+                        <div class="form-group">
+                            <label>Holati</label>
+                            <select name="status">
+                                <option value="mavjud">Mavjud</option>
+                                <option value="berilgan">Berilgan</option>
+                                <option value="tamirda">Ta'mirda</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" onclick="closeModal('addBookModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Book Modal -->
+    <div class="modal-overlay" id="editBookModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-pen-to-square"></i> Kitobni Tahrirlash</h3>
+                <button class="modal-close" onclick="closeModal('editBookModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="editBookForm">
+                    <input type="hidden" name="id" id="editBookId">
+                    <div class="form-group">
+                        <label>Kitob Nomi *</label>
+                        <input type="text" name="title" id="editBookTitle" required>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Muallif *</label>
+                            <input type="text" name="author" id="editBookAuthor" required>
+                        </div>
+                        <div class="form-group">
+                            <label>ISBN</label>
+                            <input type="text" name="isbn" id="editBookISBN">
+                        </div>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Javon joyi</label>
+                            <input type="text" name="shelf" id="editBookShelf">
+                        </div>
+                        <div class="form-group">
+                            <label>Holati</label>
+                            <select name="status" id="editBookStatus">
+                                <option value="mavjud">Mavjud</option>
+                                <option value="berilgan">Berilgan</option>
+                                <option value="tamirda">Ta'mirda</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" onclick="closeModal('editBookModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Student Modal -->
+    <div class="modal-overlay" id="addStudentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-plus"></i> Yangi O'quvchi Qo'shish</h3>
+                <button class="modal-close" onclick="closeModal('addStudentModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStudentForm">
+                    <div class="form-group">
+                        <label>F.I.SH *</label>
+                        <input type="text" name="name" placeholder="To'liq ism va familiya" required>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Telefon raqami *</label>
+                            <input type="tel" name="phone" class="phone-uz" placeholder="+998 90 123 45 67"
+                                maxlength="17" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Parol *</label>
+                            <input type="password" name="password" class="strong-password"
+                                placeholder="Tizimga kirish paroli" required minlength="8">
+                        </div>
+                        <div class="form-group">
+                            <label>Holati</label>
+                            <select name="status">
+                                <option value="faol">Faol</option>
+                                <option value="nofaol">Nofaol</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" onclick="closeModal('addStudentModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Student Modal -->
+    <div class="modal-overlay" id="editStudentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-pen"></i> O'quvchini Tahrirlash</h3>
+                <button class="modal-close" onclick="closeModal('editStudentModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStudentForm">
+                    <input type="hidden" name="id" id="editStudentId">
+                    <div class="form-group">
+                        <label>F.I.SH *</label>
+                        <input type="text" name="name" id="editStudentName" required>
+                    </div>
+                    <div class="form-2col">
+                        <div class="form-group">
+                            <label>Telefon</label>
+                            <input type="tel" name="phone" id="editStudentPhone" class="phone-uz" maxlength="17">
+                        </div>
+                        <div class="form-group">
+                            <label>Parol (ixtiyoriy)</label>
+                            <input type="password" name="password" id="editStudentPassword" class="strong-password"
+                                placeholder="Yangi parol (ixtiyoriy)" minlength="8">
+                        </div>
+                        <div class="form-group">
+                            <label>Holati</label>
+                            <select name="status" id="editStudentStatus">
+                                <option value="faol">Faol</option>
+                                <option value="nofaol">Nofaol</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-ghost" onclick="closeModal('editStudentModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Staff Modal -->
+    <div class="modal-overlay" id="addStaffModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Yangi Hodim Qo'shish</h3>
+                <button class="icon-btn-sm" onclick="closeModal('addStaffModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addStaffForm">
+                    <div class="form-group">
+                        <label>F.I.SH</label>
+                        <input type="text" name="name" placeholder="Hodimning to'liq ismi" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefon raqami</label>
+                        <input type="tel" name="phone" class="phone-uz" placeholder="+998 90 123 45 67" maxlength="17">
+                    </div>
+                    <div class="form-group">
+                        <label>Roli</label>
+                        <select name="role" required>
+                            <option value="librarian">Kutubxonachi</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+                    <p style="color: var(--text-3); font-size: 13px; margin: 4px 0 0;">
+                        <i class="fa-solid fa-circle-info"></i> Login va parol tizim tomonidan avtomatik tasodifiy
+                        yaratiladi. Hodim tizimga kirgach, ularni o'zi xohlagancha o'zgartira oladi.
+                    </p>
+                    <div class="form-actions"
+                        style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('addStaffModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">Yaratish</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Credentials Modal -->
+    <div class="modal-overlay" id="staffCredentialsModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-key"></i> Hodim Yaratildi</h3>
+                <button class="modal-close" onclick="closeModal('staffCredentialsModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p style="color: var(--text-2); margin-bottom: 16px;">Quyidagi login va parolni hodimga yetkazing. Bu
+                    ma'lumot faqat shu safar ko'rsatiladi!</p>
+                <div class="form-group">
+                    <label>Login</label>
+                    <input type="text" id="generatedStaffUsername" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Parol</label>
+                    <input type="text" id="generatedStaffPassword" readonly>
+                </div>
+                <button type="button" class="btn btn-primary w-full" onclick="copyStaffCredentials()"
+                    style="margin-top: 8px;">
+                    <i class="fa-solid fa-copy"></i> Nusxalash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Staff Modal -->
+    <div class="modal-overlay" id="editStaffModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Hodimni Tahrirlash</h3>
+                <button class="icon-btn-sm" onclick="closeModal('editStaffModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStaffForm">
+                    <input type="hidden" id="editStaffUsername">
+                    <div class="form-group">
+                        <label>Login (o'zgartirib bo'lmaydi)</label>
+                        <input type="text" id="editStaffUsernameDisplay" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>F.I.SH</label>
+                        <input type="text" id="editStaffName" name="name" placeholder="To'liq ism va familiya" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefon raqami</label>
+                        <input type="tel" id="editStaffPhone" name="phone" class="phone-uz" maxlength="17">
+                    </div>
+                    <div class="form-group">
+                        <label>Roli</label>
+                        <select id="editStaffRole" name="role" required>
+                            <option value="librarian">Kutubxonachi</option>
+                            <option value="admin">Administrator</option>
+                        </select>
+                    </div>
+
+                    <!-- RUXSATLAR QISMI -->
+                    <div id="editStaffPermissions" style="margin-top:12px;">
+                        <label
+                            style="font-size:13px;font-weight:600;color:var(--text-2);display:block;margin-bottom:4px;">
+                            <i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i> Ruxsatlar:
+                        </label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+                    </div>
+
+                    <div class="form-actions"
+                        style="margin-top: 16px; display: flex; justify-content: space-between; gap: 8px;">
+                        <button type="button" class="btn btn-outline" onclick="resetStaffPassword()"
+                            style="color: var(--warning);">
+                            <i class="fa-solid fa-rotate"></i> Parolni reset qilish
+                        </button>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="btn btn-outline" onclick="closeModal('editStaffModal')">Bekor
+                                qilish</button>
+                            <button type="submit" class="btn btn-primary">Saqlash</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Account Modal -->
+    <div class="modal-overlay" id="myAccountModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-user-gear"></i> Mening Hisobim</h3>
+                <button class="icon-btn-sm" onclick="closeModal('myAccountModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="myAccountForm">
+                    <div class="form-group">
+                        <label>Joriy Login</label>
+                        <input type="text" id="myAccountCurrentUsername" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>Yangi Login (ixtiyoriy)</label>
+                        <input type="text" id="myAccountNewUsername" placeholder="Yangi login kiriting">
+                    </div>
+                    <div class="form-group">
+                        <label>Joriy Parol *</label>
+                        <input type="password" id="myAccountCurrentPassword"
+                            placeholder="Tasdiqlash uchun joriy parolingiz" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Yangi Parol (ixtiyoriy)</label>
+                        <input type="password" id="myAccountNewPassword" class="strong-password"
+                            placeholder="Kamida 8 ta belgi: harf, raqam, maxsus belgi" minlength="8">
+                    </div>
+                    <div id="myAccountError" class="login-error hidden"></div>
+                    <div class="form-actions"
+                        style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('myAccountModal')">Bekor
+                            qilish</button>
+                        <button type="submit" class="btn btn-primary">Saqlash</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-triangle-exclamation" style="color:var(--danger)"></i> Tasdiqlang</h3>
+                <button class="modal-close" onclick="closeModal('confirmModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage" style="margin-bottom:24px;color:var(--text-secondary)">Haqiqatan ham
+                    o'chirmoqchimisiz?</p>
+                <div class="modal-footer">
+                    <button class="btn btn-ghost" onclick="closeModal('confirmModal')">Bekor qilish</button>
+                    <button class="btn" style="background:var(--danger);color:white"
+                        id="confirmOkBtn">O'chirish</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Reader Modal -->
+    <div class="modal-overlay" id="pdfReaderModal">
+        <div class="modal modal-lg" style="max-width: 950px; width: 95vw; background: rgba(10, 16, 32, 0.98);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border-strong);">
+                <h3 style="display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-book-open"
+                        style="color:var(--primary)"></i> <span id="pdfReaderTitle">Kitob O'quvchi</span></h3>
+                <div class="pdf-reader-controls"
+                    style="display:flex; align-items:center; gap:8px; margin: 0 auto; background: rgba(255,255,255,0.05); padding: 6px 16px; border-radius: 30px; border: 1px solid var(--border);">
+                    <button type="button" class="icon-btn-sm" id="pdfPrevPage" title="Oldingi"><i
+                            class="fa-solid fa-chevron-left"></i></button>
+                    <span class="pdf-page-num" style="font-size:13px; font-weight:600; color:var(--text);"><span
+                            id="pdfCurrentPage">1</span> / <span id="pdfTotalPages">1</span></span>
+                    <button type="button" class="icon-btn-sm" id="pdfNextPage" title="Keyingi"><i
+                            class="fa-solid fa-chevron-right"></i></button>
+                    <span style="width: 1px; height: 16px; background: var(--border); margin: 0 8px;"></span>
+                    <button type="button" class="icon-btn-sm" id="pdfZoomOut" title="Kichiklashtirish"><i
+                            class="fa-solid fa-magnifying-glass-minus"></i></button>
+                    <span id="pdfZoomVal"
+                        style="font-size: 13px; min-width: 42px; text-align: center; font-weight: 600; color: var(--text-2);">100%</span>
+                    <button type="button" class="icon-btn-sm" id="pdfZoomIn" title="Kattalashtirish"><i
+                            class="fa-solid fa-magnifying-glass-plus"></i></button>
+                </div>
+                <button type="button" class="modal-close" onclick="closeModal('pdfReaderModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body pdf-reader-body"
+                style="padding: 20px; overflow: auto; display: flex; justify-content: center; background: #080c14; min-height: 500px; max-height: 70vh;">
+                <div id="pdfViewerContainer" class="pdf-viewer-container"
+                    style="box-shadow: 0 4px 20px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden; background: white;">
+                    <canvas id="pdfRenderCanvas" style="display: block;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Word Reader Modal -->
+    <div class="modal-overlay" id="wordReaderModal">
+        <div class="modal modal-lg" style="max-width: 900px; width: 95vw; background: rgba(10, 16, 32, 0.98);">
+            <div class="modal-header" style="border-bottom: 1px solid var(--border-strong);">
+                <h3 style="display: flex; align-items: center; gap: 10px;"><i class="fa-solid fa-file-word"
+                        style="color:#2b579a"></i> <span id="wordReaderTitle">Word Hujjat O'quvchi</span></h3>
+                <button type="button" class="modal-close" onclick="closeModal('wordReaderModal')"><i
+                        class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body word-reader-body"
+                style="padding: 30px; overflow: auto; background: #ffffff; color: #1a1a1a; min-height: 500px; max-height: 70vh; border-radius: 0 0 12px 12px; font-family: 'Inter', sans-serif; line-height: 1.6; font-size: 16px;">
+                <div id="wordViewerContent" class="word-viewer-content"
+                    style="max-width: 800px; margin: 0 auto; padding: 20px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
